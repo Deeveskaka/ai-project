@@ -90,7 +90,7 @@ rename this later under **Site settings → Change site name**, or add your own 
 1. On your new site in Netlify, go to **Site configuration → Environment variables**.
 2. Click **Add a variable**.
 3. Key: `GEMINI_API_KEY` — Value: paste the key you copied in Step 1.
-4. Click **Add a variable** again. Key: `GEMINI_MODEL` — Value: `gemini-2.0-flash`
+4. Click **Add a variable** again. Key: `GEMINI_MODEL` — Value: `gemini-3.5-flash-lite`
    (this just picks which Gemini model reads the sheets; you can leave this one out and it
    will use the same default automatically).
 5. Go to **Deploys** and click **Trigger deploy → Deploy site** once, so the site picks up the
@@ -144,3 +144,11 @@ Each photo you upload is sent once to Google's Gemini API to be read, using the 
 Make sure your school is comfortable with scanned answer sheets being processed by an external
 AI service before using this with real student data — the original B-TAS plan asked for this to
 be made explicit to the school, and that still applies here.
+
+---
+
+## Version 2 (replaces the single-sheet steps above)
+
+Flow: Create Examination, Question Classification (approve), Upload Answer Sheets, Marks Verification (approve), analytics, reports.
+Set `GEMINI_MODEL` to `gemini-3.5-flash-lite` in Netlify. Data is saved in this browser only; use Dashboard > Download backup often.
+Sheet pictures are not saved after the page is closed.
