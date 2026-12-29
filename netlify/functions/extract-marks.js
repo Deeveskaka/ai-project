@@ -8,7 +8,7 @@
 // Required environment variable (set in Netlify site settings, never in code):
 //   GEMINI_API_KEY
 // Optional:
-//   GEMINI_MODEL  (defaults to "gemini-2.0-flash")
+//   GEMINI_MODEL  (defaults to "gemini-3.5-flash-lite")
 
 const PROMPT = `You are reading a school's handwritten marks-summary sheet, used by teachers to \
 record marks they have already awarded on paper exam scripts. You are only transcribing what is \
@@ -85,7 +85,7 @@ exports.handler = async (event) => {
     return respond(400, { error: "No file was received." });
   }
 
-  const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
+  const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
   const requestBody = {
@@ -99,7 +99,6 @@ exports.handler = async (event) => {
     ],
     generationConfig: {
       responseMimeType: "application/json",
-      temperature: 0,
     },
   };
 
