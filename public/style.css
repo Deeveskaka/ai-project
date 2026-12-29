@@ -254,3 +254,16 @@ main.wrap { padding-top: 28px; padding-bottom: 50px; }
   h1 { font-size: 1.5rem; }
   .panel { padding: 18px; }
 }
+
+nav{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;margin:1rem 0}
+th,td{border:1px solid #ccc;padding:.35rem;text-align:left;vertical-align:top}
+td input,td select,td textarea{width:100%;min-width:4rem;box-sizing:border-box}
+td textarea{min-width:16rem}
+.sheet{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.sheet img,.sheet embed{width:100%;position:sticky;top:0}
+.sheet embed{height:80vh}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1rem}
+@media(max-width:700px){.sheet{grid-template-columns:1fr}}
+@media print{nav,button,select{display:none}}
