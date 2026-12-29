@@ -19,6 +19,12 @@ const resetBtn = document.getElementById("reset-btn");
 let selectedFile = null;
 let currentData = null;
 
+// Netlify Functions reject requests above roughly 6 MB. We resize/compress
+// any image down well under that before sending it, since Gemini does not
+// need full camera resolution to read handwriting.
+const MAX_IMAGE_DIMENSION = 1800; // longest side, in pixels
+const JPEG_QUALITY = 0.82;
+
 const INFO_FIELDS = [
   ["examName", "Name of examination"],
   ["session", "Session"],
@@ -66,17 +72,31 @@ function showStatus(message, kind) {
 async function readSheet() {
   if (!selectedFile) return;
   readBtn.disabled = true;
-  showStatus("Reading the sheet — this can take up to half a minute…", "info");
+  showStatus("Preparing the photo…", "info");
 
   try {
-    const { base64, mimeType } = await fileToBase64(selectedFile);
+    const { base64, mimeType } = await prepareFile(selectedFile);
+
+    showStatus("Reading the sheet — this can take up to half a minute…", "info");
+
     const res = await fetch("/.netlify/functions/extract-marks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ imageBase64: base64, mimeType }),
     });
 
-    const body = await res.json();
+    let bodyText = await res.text();
+    let body;
+    try {
+      body = JSON.parse(bodyText);
+    } catch {
+      throw new Error(
+        res.status === 413
+          ? "The file is still too large after resizing. Try a lower-resolution photo."
+          : `The server did not return a readable reply (status ${res.status}). Try again in a moment.`
+      );
+    }
+
     if (!res.ok) {
       throw new Error(body.error || "The reading tool returned an error.");
     }
@@ -92,6 +112,48 @@ async function readSheet() {
   } finally {
     readBtn.disabled = false;
   }
+}
+
+// Resizes/compresses images so the upload stays well under Netlify's size
+// limit. PDFs are passed through unchanged (they can't be resized this way).
+function prepareFile(file) {
+  if (file.type === "application/pdf") {
+    return fileToBase64(file).then(({ base64 }) => ({ base64, mimeType: "application/pdf" }));
+  }
+  return resizeImageToBase64(file);
+}
+
+function resizeImageToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      img.onload = () => {
+        let { width, height } = img;
+        const longest = Math.max(width, height);
+        if (longest > MAX_IMAGE_DIMENSION) {
+          const scale = MAX_IMAGE_DIMENSION / longest;
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const dataUrl = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+        const [, base64] = dataUrl.split(",");
+        resolve({ base64, mimeType: "image/jpeg" });
+      };
+      img.onerror = () => reject(new Error("Could not open that image."));
+      img.src = reader.result;
+    };
+    reader.onerror = () => reject(new Error("Could not read the file."));
+    reader.readAsDataURL(file);
+  });
 }
 
 function fileToBase64(file) {
